@@ -7,7 +7,7 @@ const SnakeGame = () => {
   const { gameState, resetGame, startGame } = useSnakeGame(GAME_CONFIG);
 
   return (
-    <div className="flex min-h-screen flex-1 flex-col items-center justify-center gap-2 p-2 sm:gap-4 sm:p-4">
+    <div className="flex min-h-screen flex-1 flex-col items-center justify-center gap-4 p-4">
       <GameControls
         gameState={gameState}
         onReset={resetGame}

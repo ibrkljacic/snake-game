@@ -3,6 +3,57 @@ import { GAME_CONFIG } from "../config/gameConfig";
 import type { Direction, GameConfig, GameState, Position } from "../types/game";
 
 /**
+ * Shows a toast-like browser notification with better styling and behavior
+ */
+const showToastNotification = (
+  title: string,
+  body: string,
+  type: "success" | "error" | "info" | "warning" = "info"
+) => {
+  if ("Notification" in window) {
+    if (Notification.permission === "granted") {
+      const notification = new Notification(title, {
+        body,
+        icon: "/vite.svg",
+        badge: "/vite.svg",
+        tag: "snake-game", // Replace previous notifications
+        requireInteraction: true, // Force user to interact (prevents auto-dismiss)
+        silent: true, // No sound
+        data: { type },
+      });
+
+      // Auto-close after 5 seconds (longer duration)
+      setTimeout(() => {
+        notification.close();
+      }, 5000);
+
+      return notification;
+    } else if (Notification.permission === "default") {
+      Notification.requestPermission().then(permission => {
+        if (permission === "granted") {
+          showToastNotification(title, body, type);
+        } else {
+          alert(`${title}\n${body}`);
+        }
+      });
+    } else {
+      alert(`${title}\n${body}`);
+    }
+  } else {
+    alert(`${title}\n${body}`);
+  }
+};
+
+/**
+ * Requests notification permission on app start
+ */
+const requestNotificationPermission = async () => {
+  if ("Notification" in window && Notification.permission === "default") {
+    await Notification.requestPermission();
+  }
+};
+
+/**
  * Generates the initial snake position at the center of the board
  * @param boardSize - The size of the game board
  * @returns Array of positions representing the initial snake
@@ -135,6 +186,11 @@ export const useSnakeGame = (config: GameConfig = GAME_CONFIG) => {
   const lastDirectionRef = useRef<Direction>("RIGHT");
   const isProcessingRef = useRef<boolean>(false);
 
+  // Request notification permission on mount
+  useEffect(() => {
+    requestNotificationPermission();
+  }, []);
+
   /**
    * Resets the game to initial state
    */
@@ -161,6 +217,7 @@ export const useSnakeGame = (config: GameConfig = GAME_CONFIG) => {
       // If the game is over, reset the game state before starting
       if (prev.isGameOver) {
         const initialSnake = getInitialSnake(validatedConfig.boardSize);
+        showToastNotification("🎮 New Game Started!", "Good luck!", "success");
         return {
           snake: initialSnake,
           food: generateFood(initialSnake, validatedConfig.boardSize),
@@ -171,6 +228,11 @@ export const useSnakeGame = (config: GameConfig = GAME_CONFIG) => {
           boardSize: validatedConfig.boardSize,
         };
       }
+      showToastNotification(
+        "🎮 Game Started!",
+        "Use arrow keys to move",
+        "info"
+      );
       return { ...prev, isGameStarted: true };
     });
     lastDirectionRef.current = "RIGHT";
@@ -197,12 +259,14 @@ export const useSnakeGame = (config: GameConfig = GAME_CONFIG) => {
         // Check wall collision (game ends immediately)
         if (!isWithinBounds(newHead, prev.boardSize)) {
           isProcessingRef.current = false;
+          showToastNotification("💀 Game Over!", "You hit the wall!", "error");
           return { ...prev, isGameOver: true };
         }
 
         // Check self collision
         if (checkCollision(newHead, prev.snake)) {
           isProcessingRef.current = false;
+          showToastNotification("💀 Game Over!", "You hit yourself!", "error");
           return { ...prev, isGameOver: true };
         }
 
@@ -214,6 +278,11 @@ export const useSnakeGame = (config: GameConfig = GAME_CONFIG) => {
         if (newHead.x === prev.food.x && newHead.y === prev.food.y) {
           newScore += validatedConfig.pointsPerFood;
           newFood = generateFood(newSnake, prev.boardSize);
+          showToastNotification(
+            "🍎 Food Eaten!",
+            `Score: ${newScore}`,
+            "success"
+          );
         } else {
           newSnake.pop(); // Remove tail if no food eaten
         }
@@ -221,6 +290,11 @@ export const useSnakeGame = (config: GameConfig = GAME_CONFIG) => {
         // Check win condition
         if (newScore >= validatedConfig.winScore) {
           isProcessingRef.current = false;
+          showToastNotification(
+            "🎉 You Win!",
+            `Congratulations! Score: ${newScore}`,
+            "success"
+          );
           return {
             ...prev,
             snake: newSnake,
