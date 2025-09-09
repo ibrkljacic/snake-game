@@ -73,10 +73,8 @@ const GameBoard: React.FC<GameBoardProps> = ({ gameState }) => {
       return (
         <div
           key={`${x}-${y}`}
-          className={`h-6 w-6 border border-gray-600 transition-all duration-200 ease-in-out ${bgClass}`}
+          className={`aspect-square border border-gray-600 transition-all duration-200 ease-in-out ${bgClass}`}
           style={{
-            width: "24px",
-            height: "24px",
             boxShadow: isHead
               ? "0 0 8px rgba(16, 185, 129, 0.6)"
               : isSegment
@@ -105,12 +103,10 @@ const GameBoard: React.FC<GameBoardProps> = ({ gameState }) => {
 
   return (
     <div
-      className="grid"
+      className="grid aspect-square w-full max-w-[480px]"
       style={{
         gridTemplateColumns: `repeat(${boardSize}, 1fr)`,
         gridTemplateRows: `repeat(${boardSize}, 1fr)`,
-        width: `${boardSize * 24}px`,
-        height: `${boardSize * 24}px`,
       }}
       role="grid"
       aria-label={`Snake game board, ${boardSize} by ${boardSize} grid`}
